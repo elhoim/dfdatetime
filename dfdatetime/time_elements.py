@@ -263,7 +263,8 @@ class TimeElements(interface.DateTimeValues):
               Where # are numeric digits ranging from 0 to 9 and the seconds
               fraction can be 1 to 9 digits. The time of day, seconds
               fraction and time zone offset are optional. The default time zone
-              is UTC.
+              is UTC. The date can also be formatted as YYYYMMDD, the time of
+              day as hhmmss and the time zone offset as [+-]#### or [+-]##.
 
         Raises:
           ValueError: if the time string is invalid or not supported.

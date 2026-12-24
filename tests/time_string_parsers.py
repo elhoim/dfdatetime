@@ -41,6 +41,42 @@ class TimeStringParsersTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 time_string_parsers.ParseTimeZoneOffset(invalid_value)
 
+    def testParseTimeZoneOffsetISO8601(self):
+        """Tests the ParseTimeZoneOffsetISO8601 function."""
+        for time_zone_string, expected_time_zone_offset in (
+            ("+02:30", 150),
+            ("+0230", 150),
+            ("-0330", -210),
+            ("+02", 120),
+            ("-08", -480),
+            ("+00", 0),
+        ):
+            self.assertEqual(
+                time_string_parsers.ParseTimeZoneOffsetISO8601(time_zone_string),
+                expected_time_zone_offset,
+            )
+
+        for invalid_value in (
+            "",
+            "+",
+            "+2",
+            "+023",
+            "+02:",
+            "+02:0",
+            "+02:300",
+            "+023000",
+            "+0260",
+            "+15",
+            "+1500",
+            "+2a",
+            "+02a0",
+            "0230",
+            "02300",
+            "020",
+        ):
+            with self.assertRaises(ValueError):
+                time_string_parsers.ParseTimeZoneOffsetISO8601(invalid_value)
+
     def testParseTimeStringISO8601(self):
         """Tests the ParseTimeStringISO8601 function."""
         self.assertEqual(
@@ -55,6 +91,18 @@ class TimeStringParsersTest(unittest.TestCase):
             time_string_parsers.ParseTimeStringISO8601("12,5"),
             (12, 30, 0, 0, None),
         )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("123456.5-0330"),
+            (12, 34, 56, 500000000, -210),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12:34:56+02"),
+            (12, 34, 56, None, 120),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12-08"),
+            (12, None, None, None, -480),
+        )
 
         for invalid_value in (
             "1",
@@ -64,6 +112,8 @@ class TimeStringParsersTest(unittest.TestCase):
             "12:34:56.abc",
             "12:3045",
             "1230:45",
+            "12:34:56+02Z",
+            "12:34:56+0200Z",
         ):
             with self.assertRaises(ValueError):
                 time_string_parsers.ParseTimeStringISO8601(invalid_value)
@@ -94,6 +144,24 @@ class TimeStringParsersTest(unittest.TestCase):
                 "minutes": 6,
                 "seconds": 31,
                 "nanoseconds": 500000000,
+                "time_zone_offset": -210,
+            },
+        )
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601("20100812", _ParseDate),
+            {"year": 2010, "month": 8, "day_of_month": 12},
+        )
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "20100812T200631-0330", _ParseDate
+            ),
+            {
+                "year": 2010,
+                "month": 8,
+                "day_of_month": 12,
+                "hours": 20,
+                "minutes": 6,
+                "seconds": 31,
                 "time_zone_offset": -210,
             },
         )
