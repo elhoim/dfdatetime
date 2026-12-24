@@ -144,6 +144,28 @@ def ParseTimeZoneOffset(time_zone_string):
     return time_zone_offset
 
 
+def ParseTimeZoneOffsetISO8601(time_zone_string):
+    """Parses an ISO 8601 time zone offset string into minutes.
+
+    Args:
+      time_zone_string (str): time zone offset string formatted as [+-]hh:mm,
+          [+-]hhmm or [+-]hh.
+
+    Returns:
+      int: time zone offset in minutes from UTC.
+
+    Raises:
+      ValueError: if the time zone offset string is invalid or out of bounds.
+    """
+    time_zone_string_length = len(time_zone_string)
+    if time_zone_string_length == 3:
+        time_zone_string = f"{time_zone_string:s}:00"
+    elif time_zone_string_length == 5:
+        time_zone_string = f"{time_zone_string[:3]:s}:{time_zone_string[3:]:s}"
+
+    return ParseTimeZoneOffset(time_zone_string)
+
+
 def ParseTimeStringISO8601(time_string):
     """Parses a time from an ISO 8601 time string.
 
@@ -152,7 +174,8 @@ def ParseTimeStringISO8601(time_string):
           hh:mm:ss.######[+-]##:##
 
           Where # are numeric digits ranging from 0 to 9. The fraction of second
-          and time zone offset are optional.
+          and time zone offset are optional. The time zone offset can also be
+          formatted as [+-]#### or [+-]##.
 
     Returns:
       tuple[int, int, int, int, int]: hours, minutes, seconds, nanoseconds,
@@ -276,7 +299,9 @@ def ParseTimeStringISO8601(time_string):
         raise ValueError(f"Seconds value: {seconds:d} out of bounds.")
 
     if time_zone_string_index < time_string_length:
-        time_zone_offset = ParseTimeZoneOffset(time_string[time_zone_string_index:])
+        time_zone_offset = ParseTimeZoneOffsetISO8601(
+            time_string[time_zone_string_index:]
+        )
 
     return hours, minutes, seconds, nanoseconds, time_zone_offset
 
@@ -286,7 +311,8 @@ def ParseDateTimeStringISO8601(time_string, parse_date):
 
     Args:
       time_string (str): date and time value formatted as:
-          YYYY-MM-DDThh:mm:ss.######[+-]##:##
+          YYYY-MM-DDThh:mm:ss.######[+-]##:## or
+          YYYYMMDDThhmmss.######[+-]####
       parse_date (Callable[[str], tuple[int, int, int]]): callable that parses
           the YYYY-MM-DD date prefix.
 
@@ -299,6 +325,17 @@ def ParseDateTimeStringISO8601(time_string, parse_date):
     """
     if not time_string:
         raise ValueError("Invalid time string.")
+
+    # Convert a basic format date 'YYYYMMDD' into 'YYYY-MM-DD'.
+    date_string, separator, time_of_day_string = time_string.partition("T")
+    if len(date_string) == 8 and date_string.isascii() and date_string.isdigit():
+        time_string = "".join(
+            [
+                f"{date_string[:4]:s}-{date_string[4:6]:s}-{date_string[6:]:s}",
+                separator,
+                time_of_day_string,
+            ]
+        )
 
     time_string_length = len(time_string)
 

@@ -1028,6 +1028,43 @@ class TimeElementsTest(unittest.TestCase):
             "2010-08-12T20:06:00+05:30",
         )
 
+        for time_string in (
+            "2010-08-12T21:06:31-0130",
+            "20100812T210631-0130",
+            "20100812T21:06:31-01:30",
+        ):
+            time_elements_object.CopyFromStringISO8601(time_string)
+            self.assertEqual(
+                time_elements_object.CopyToDateTimeStringISO8601(),
+                "2010-08-12T21:06:31-01:30",
+            )
+
+        time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31+01")
+        self.assertEqual(
+            time_elements_object.CopyToDateTimeStringISO8601(),
+            "2010-08-12T21:06:31+01:00",
+        )
+
+        time_elements_object.CopyFromStringISO8601("20100812")
+        self.assertEqual(
+            time_elements_object._time_elements_tuple, (2010, 8, 12, 0, 0, 0)
+        )
+
+        for time_string in (
+            "2010081",
+            "20100230",
+            "20101301",
+            "201008121",
+            "20100812 210631",
+            "20100812T",
+        ):
+            with self.assertRaises(ValueError):
+                time_elements_object.CopyFromStringISO8601(time_string)
+
+        # The other date and time string format only supports [+-]hh:mm.
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31+0100")
+
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
 
